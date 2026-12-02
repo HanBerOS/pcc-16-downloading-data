@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>第 16 章 · 下载数据 · 逐步讲解与练习</title>
+<style>
+  :root{
+    --ink:#141518;
+    --ink2:#4b5158;
+    --ink3:#8d949d;
+    --line:#e2e5e9;
+    --bg:#f4f5f7;
+    --paper:#fff;
+    --accent:#d2461f;
+    --accent-soft:#fdf0ea;
+    --ok:#14713c;
+    --bad:#c0392b;
+    --code:#f6f7f9;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;}
+  body{
+    background:var(--bg);color:var(--ink);font-size:15px;
+    font-family:-apple-system,"PingFang SC","Helvetica Neue",sans-serif;
+    line-height:1.75;
+  }
+  button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;}
+  input{font:inherit;color:inherit;}
+  code,pre,.mono{font-family:"SF Mono",Menlo,Consolas,"Courier New",monospace;}
+
+  /* 顶栏 */
+  .top{
+    position:sticky;top:0;z-index:30;
+    background:rgba(255,255,255,.94);
+    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--line);
+  }
+  .top-in{max-width:1120px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px;}
+  .brand{font-size:16px;font-weight:700;letter-spacing:.2px;white-space:nowrap;}
+  .brand span{color:var(--accent);}
+  .brand small{display:block;font-weight:400;font-size:11px;color:var(--ink3);letter-spacing:.4px;}
+  .top-right{margin-left:auto;display:flex;gap:6px;align-items:center;}
+  .pill{
+    display:inline-flex;align-items:center;gap:5px;
+    padding:6px 11px;border:1px solid var(--line);border-radius:8px;
+    background:#fff;font-size:13px;color:var(--ink2);white-space:nowrap;
+  }
+  .pill:hover{border-color:#ccd1d7;color:var(--ink);}
+  .pill b{color:var(--accent);font-weight:600;}
+  .prog{font-size:12px;color:var(--ink3);white-space:nowrap;}
+
+  /* 布局 */
+  .wrap{max-width:1120px;margin:0 auto;padding:0 16px 60px;display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;}
+  @media (max-width:900px){ .wrap{grid-template-columns:1fr;} }
+
+  .side{padding-top:18px;font-size:13px;}
+  .side-lbl{font-size:11px;color:var(--ink3);letter-spacing:.6px;padding:2px 8px 6px;}
+  .nav-btn{
+    display:flex;align-items:center;gap:8px;width:100%;
+    padding:9px 10px;border-radius:9px;text-align:left;color:var(--ink2);line-height:1.4;
+  }
+  .nav-btn:hover{background:#eceff2;color:var(--ink);}
+  .nav-btn.on{background:#fff;border:1px solid var(--line);box-shadow:0 1px 2px rgba(0,0,0,.05);color:var(--ink);font-weight:600;}
+  .nav-btn .idx{min-width:19px;height:18px;flex:none;display:grid;place-items:center;padding:0 5px;border-radius:9px;background:#e8ebee;color:var(--ink3);font-size:10.5px;letter-spacing:.2px;}
+  .nav-btn.on .idx{background:var(--accent);color:#fff;}
+  .nav-btn .dot{margin-left:auto;width:6px;height:6px;border-radius:50%;background:#ccd2d8;}
+  .nav-btn .dot.g{background:var(--ok);}
+  .nav-btn .dot.y{background:#d99104;}
+  .nav-group{margin-bottom:14px;}
+  @media (max-width:900px){
+    .side{display:none;}
+    .side.open{display:block;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;}
+  }
+
+  .main{padding-top:18px;min-width:0;}
+  .paper{
+    background:#fff;border:1px solid var(--line);border-radius:14px;
+    box-shadow:0 8px 26px rgba(20,25,35,.05);
+    padding:26px 30px 34px;
+  }
+  @media (max-width:900px){ .paper{padding:18px 16px 24px;} }
+
+  /* 正文 */
+  .kicker{font-size:11.5px;letter-spacing:1.2px;color:var(--accent);font-weight:600;margin-bottom:4px;}
+  h1{font-size:22px;margin:0 0 6px;letter-spacing:.3px;}
+  .sub{font-size:12.5px;color:var(--ink3);margin:0 0 20px;}
+
+  h2{font-size:15.5px;margin:26px 0 8px;display:flex;align-items:center;gap:8px;}
+  h2::before{content:"";width:3px;height:14px;background:var(--accent);border-radius:2px;}
+  h3{font-size:14px;margin:16px 0 4px;color:var(--ink);}
+  p{margin:6px 0;}
+  ul{margin:6px 0 6px 1.1em;padding:0;}
+  li{margin:3px 0;}
+  .note{color:var(--ink2);font-size:14px;}
+  .tip{
+    background:var(--accent-soft);border-left:2px solid #e8a78f;
+    padding:8px 12px;border-radius:0 8px 8px 0;font-size:13.5px;color:#7a4630;margin:10px 0;
+  }
+  pre{
+    background:var(--code);border:1px solid #e7eaee;border-radius:9px;
+    padding:12px 14px;margin:8px 0;overflow-x:auto;font-size:13px;line-height:1.6;
+  }
+  pre b{color:var(--accent);font-weight:500;}
+  code{background:var(--code);border-radius:4px;padding:1px 5px;font-size:.92em;}
+  .out{color:var(--ink3);}
+
+  /* 例题 */
+  .ex{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0;}
+  .ex-h{font-size:12px;color:var(--accent);font-weight:600;letter-spacing:.5px;margin-bottom:2px;}
+  .ex-q{font-size:14px;margin:2px 0 8px;}
+  .ex-a{font-size:13.5px;color:var(--ink2);border-top:1px dashed var(--line);margin-top:10px;padding-top:8px;}
+  .ex-a b{color:var(--ink);}
+
+  /* 练习 */
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 4px;}
+  .btn{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:8px 14px;border-radius:9px;border:1px solid var(--line);
+    background:#fff;font-size:13.5px;color:var(--ink2);
+  }
+  .btn:hover{border-color:#ccd1d7;color:var(--ink);}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;}
+  .btn.primary:hover{opacity:.9;color:#fff;}
+  .btn.ghost{border-color:transparent;background:#f3f5f7;}
+  .spacer{flex:1;}
+
+  .score{display:none;margin-top:14px;padding:12px 14px;border-radius:10px;font-size:13.5px;align-items:center;gap:12px;flex-wrap:wrap;}
+  .score.show{display:flex;}
+  .score.good{background:#eef7f1;border:1px solid #cfe7d8;color:var(--ok);}
+  .score.mid{background:#fdf6e8;border:1px solid #f0dfb8;color:#8a5a00;}
+  .score.bad{background:#fdeeec;border:1px solid #f2cfc9;color:var(--bad);}
+  .score .big{font-size:19px;font-weight:700;}
+  .score .s2{color:var(--ink2);}
+
+  .qlist{counter-reset:q;margin-top:8px;}
+  .q{
+    counter-increment:q;position:relative;
+    padding:14px 2px 12px 2.2em;text-indent:-2.2em;
+    border-bottom:1px dashed #eceff2;font-size:14.5px;
+  }
+  .q:last-child{border-bottom:none;}
+  .q .no{font-weight:600;color:var(--ink);}
+  .q .no::after{content:".";color:var(--ink3);}
+  .q .tag{
+    text-indent:0;display:inline-block;font-size:10.5px;color:#9a7b52;
+    background:#faf4e9;border-radius:4px;padding:0 5px;margin-right:6px;vertical-align:1px;
+    font-family:-apple-system,"PingFang SC",sans-serif;
+  }
+  .q .stem{text-indent:0;display:inline;}
+  .opts{display:flex;flex-direction:column;gap:6px;margin:8px 0 0;text-indent:0;}
+  .opts.two{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+  @media (max-width:700px){ .opts.two{grid-template-columns:1fr;} }
+  .opt{
+    display:flex;gap:9px;align-items:flex-start;
+    padding:8px 11px;border:1px solid var(--line);border-radius:9px;
+    background:#fff;text-align:left;font-size:14px;line-height:1.6;color:var(--ink2);
+  }
+  .opt:hover{border-color:#ccd1d7;color:var(--ink);background:#fcfdfd;}
+  .opt .k{
+    width:18px;height:18px;flex:none;border-radius:50%;border:1px solid #cfd5db;
+    display:grid;place-items:center;font-size:11px;color:var(--ink3);margin-top:2px;
+  }
+  .opt.sel{border-color:var(--accent);background:var(--accent-soft);color:var(--ink);}
+  .opt.sel .k{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .opt.ok{border-color:#bfe0cb;background:#f0f8f3;color:#1b5e37;}
+  .opt.ok .k{background:#1b7a41;border-color:#1b7a41;color:#fff;}
+  .opt.bad{border-color:#efcbc4;background:#fdf0ee;color:#9c2f20;}
+  .opt.bad .k{background:var(--bad);border-color:var(--bad);color:#fff;}
+
+  .blank{
+    display:inline-block;border:none;border-bottom:1.4px solid #6a727c;
+    background:transparent;text-align:center;padding:0 .12em;margin:0 .1em;
+    font-family:"SF Mono",Menlo,Consolas,monospace;font-size:.95em;
+    line-height:1.7;border-radius:0;outline:none;color:var(--ink);
+  }
+  .blank:focus{border-bottom-color:var(--accent);background:#fdfbfa;}
+  .blank.ok{border-bottom-color:var(--ok);color:var(--ok);}
+  .blank.bad{border-bottom-color:var(--bad);color:var(--bad);}
+
+  .expl{
+    text-indent:0;display:none;margin:8px 0 0;
+    font-size:13px;color:var(--ink2);background:#f7f8fa;border-radius:8px;padding:9px 12px;
+  }
+  .expl.show{display:block;}
+  .expl b{color:var(--accent);}
+  .verdict{font-size:12px;margin-left:6px;}
+  .verdict.ok{color:var(--ok);}
+  .verdict.bad{color:var(--bad);}
+
+  /* 编程题 */
+  .task{background:#fbfbfc;border:1px dashed #dcdfe4;border-radius:10px;padding:10px 12px;margin:8px 0 0;text-indent:0;}
+  .task .ask{font-size:13.5px;}
+  .task .ref{display:none;margin-top:8px;}
+  .task .ref.show{display:block;}
+  .selfcheck{display:flex;gap:8px;margin-top:8px;text-indent:0;}
+  .selfcheck button{font-size:12px;padding:4px 10px;border-radius:7px;border:1px solid var(--line);color:var(--ink2);}
+  .selfcheck button.on{border-color:#bfe0cb;background:#f0f8f3;color:#1b5e37;}
+
+  .empty{padding:40px 10px;text-align:center;color:var(--ink3);font-size:13.5px;line-height:1.9;}
+  .empty h3{color:var(--ink);font-size:16px;margin:0 0 6px;}
+
+  .wb{padding:12px 0;border-bottom:1px dashed #eceff2;font-size:14px;}
+  .wb .meta{font-size:11.5px;color:var(--ink3);display:flex;gap:10px;flex-wrap:wrap;margin-bottom:2px;}
+  .wb .meta .n{color:var(--bad);}
+  .wb .acts{display:flex;gap:8px;margin-top:6px;}
+  .mini{border:1px solid var(--line);border-radius:7px;padding:3px 9px;font-size:12px;color:var(--ink2);}
+  .mini:hover{border-color:#ccd1d7;color:var(--ink);}
+
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(12px);
+    background:#1b1d21;color:#fff;font-size:13px;padding:10px 16px;border-radius:9px;
+    opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:80vw;
+  }
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  @media (max-width:900px){
+    .top-in{flex-wrap:wrap;gap:8px;padding:8px 12px;}
+    .brand small{display:none;}
+    .top-right{order:2;margin-left:auto;}
+    .paper{padding:16px 14px 22px;}
+    h1{font-size:19px;}
+    .q{font-size:13.8px;}
+    .mbar{
+      position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;gap:8px;
+      padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+      background:rgba(255,255,255,.95);border-top:1px solid var(--line);
+      -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    }
+    .mbar .btn{flex:1;justify-content:center;padding:11px 12px;}
+    body{padding-bottom:64px;}
+    .toast{bottom:78px;}
+  }
+  .mbar{display:none;}
+
+  .foot{max-width:1120px;margin:0 auto;padding:0 16px 28px;font-size:12px;color:var(--ink3);}
+  .foot a{color:var(--ink2);text-decoration:none;border-bottom:1px solid #d8dde2;}
+
+
+  .step-lbl{font-size:11px;letter-spacing:.8px;color:var(--ink3);margin:10px 0 3px;}
+  ol.steps{margin:4px 0 4px 1.3em;padding:0;font-size:13.5px;color:var(--ink2);}
+  ol.steps li{margin:4px 0;}
+  ol.steps b{color:var(--ink);}
+  pre.outpre{background:#fbfbf7;border-color:#e6e8d9;color:#3f4a2c;}
+  .pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
+  .pages .pg{display:block;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fafbfc;}
+  .pages img{width:100%;height:170px;object-fit:cover;object-position:center;display:block;}
+  .pg-note{grid-column:1/-1;font-size:12px;color:var(--ink3);}
+  .chap-desc{font-size:13px;color:var(--ink2);background:#fafbfc;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 8px;}
+
+  @media print{
+    @page{size:A4;margin:14mm;}
+    body{background:#fff;}
+    .top,.side,.bar,.score,.mbar,.toast,.expl,.verdict,.selfcheck{display:none !important;}
+    .wrap{display:block;padding:0;max-width:none;}
+    .main{padding:0;}
+    .paper{border:none;box-shadow:none;padding:0;}
+    .q{break-inside:avoid;}
+  }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="top-in">
+    <div class="brand">Python <span>第 16 章</span><small>按教材课时 · 讲解 / 逐步例题 / 练习</small></div>
+    <div class="prog" id="prog"></div>
+    <div class="top-right">
+      <button class="pill" id="btnMenu" style="display:none">目录</button>
+      <button class="pill" id="btnWrong">错题本 <b id="wcount">0</b></button>
+      <button class="pill" id="btnExport">导出记录</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <aside class="side" id="side"></aside>
+  <main class="main" id="main"></main>
+</div>
+
+<div class="foot">配套练习：<a href="https://hanberos.github.io/B/" target="_blank" rel="noopener">化学 · 物理 练习册</a>　·　本页进度只保存在这台设备上</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const COURSE = {
+ "units": [
+  {
+   "name": "第 16 章 · 下载数据",
+   "lessons": [
+    {
+     "id": "ch16-16_1",
+     "idx": 1,
+     "no": "16.1",
+     "title": "CSV 文件：读取与解析",
+     "sub": "教材 16.1",
+     "points": [
+      {
+       "h": "1. csv.reader",
+       "p": [
+        "<code>reader = csv.reader(f)</code> 逐行返回列表；<code>next(reader)</code> 读表头。",
+        "每个元素都是字符串，数字要自己转。"
+       ]
+      },
+      {
+       "h": "2. enumerate 表头",
+       "p": [
+        "<code>for index, column in enumerate(next(reader)):</code> 打印列号与列名，先弄清楚哪一列是温度。"
+       ]
+      },
+      {
+       "h": "3. 提取一列",
+       "p": [
+        "循环 rows，把 row[索引] 转成 int/float 后 append 到 highs。"
+       ]
+      },
+      {
+       "h": "4. 路径",
+       "p": [
+        "天气 CSV 放在 weather_data 子目录，用 Path('weather_data') / 'sitka_weather_2021_simple.csv'。"
+       ]
+      }
+     ],
+     "examples": [
+      {
+       "q": "读取表头并找最高温所在列。",
+       "code": "import csv\nfrom pathlib import Path\npath = Path('weather_data') / 'sitka_weather_2021_simple.csv'\nlines = path.read_text().splitlines()\nreader = csv.reader(lines)\nheader_row = next(reader)\nfor index, column in enumerate(header_row):\n    print(index, column)",
+       "steps": [
+        [
+         "读文本",
+         "splitlines 得到每行。"
+        ],
+        [
+         "reader",
+         "csv.reader 负责处理引号和逗号。"
+        ],
+        [
+         "表头",
+         "next 取第一行。"
+        ],
+        [
+         "定位",
+         "打印索引，找到 TMAX 的列号。"
+        ]
+       ],
+       "out": "0 STATION\n1 NAME\n2 DATE\n3 PRCP\n4 TAVG\n5 TMAX\n6 TMIN",
+       "a": "知道 TMAX 在第 5 列后，后面才能写 row[5]；列顺序因文件而异，别死记。"
+      },
+      {
+       "q": "提取最高气温列表。",
+       "code": "highs = []\nfor row in reader:\n    high = int(row[5])\n    highs.append(high)\nprint(highs[:5])\nprint(len(highs))",
+       "steps": [
+        [
+         "接着读",
+         "next 已跳过表头，这里从数据行开始。"
+        ],
+        [
+         "转换",
+         "字符串转 int。"
+        ],
+        [
+         "检查",
+         "打印前 5 个和长度，确认读全了。"
+        ]
+       ],
+       "out": "[61, 60, 59, 61, 62]\n364",
+       "a": "数据里可能有空字符串，会 ValueError，这就是 16.2 要加错误处理的原因。"
+      }
+     ],
+     "items": [
+      {
+       "t": "single",
+       "stem": "csv.reader 每行返回？",
+       "opts": [
+        "字符串列表",
+        "字典",
+        "数字列表",
+        "元组"
+       ],
+       "a": 0,
+       "ex": "字段都是字符串。"
+      },
+      {
+       "t": "single",
+       "stem": "next(reader) 第一次调用通常用于？",
+       "opts": [
+        "读取表头",
+        "读取最后一行",
+        "关闭文件",
+        "排序"
+       ],
+       "a": 0,
+       "ex": "表头单独处理。"
+      },
+      {
+       "t": "single",
+       "stem": "row[5] 取的是？",
+       "opts": [
+        "第 6 个字段",
+        "第 5 行",
+        "第 5 个字符",
+        "固定温度"
+       ],
+       "a": 0,
+       "ex": "索引从 0 开始。"
+      },
+      {
+       "t": "fill",
+       "q": "把字符串温度转整数用 {}()。",
+       "a": [
+        "int"
+       ],
+       "ex": "数值转换。"
+      },
+      {
+       "t": "fill",
+       "q": "csv 模块要先 {} csv。",
+       "a": [
+        "import"
+       ],
+       "ex": "标准库。"
+      },
+      {
+       "t": "judge",
+       "stem": "CSV 中的数字读进来就是 int。",
+       "a": false,
+       "ex": "都是字符串，要转换。"
+      },
+      {
+       "t": "judge",
+       "stem": "打印表头索引有助于确定数据列位置。",
+       "a": true,
+       "ex": "先探查再提取。"
+      },
+      {
+       "t": "fill",
+       "q": "按行拆分文本用 {}()。",
+       "a": [
+        "splitlines"
+       ],
+       "ex": "得到行列表。"
+      }
+     ],
+     "pages": [
+      51
+     ]
+    },
+    {
+     "id": "ch16-16_2",
+     "idx": 2,
+     "no": "16.2",
+     "title": "日期解析与气温图",
+     "sub": "教材 16.2",
+     "points": [
+      {
+       "h": "1. strptime",
+       "p": [
+        "<code>datetime.strptime('2021-07-01', '%Y-%m-%d')</code> 把字符串解析成日期对象。",
+        "格式符必须和字符串一致：%Y 四位年、%m 月、%d 日。"
+       ]
+      },
+      {
+       "h": "2. 画时间序列",
+       "p": [
+        "x 放 dates 列表，y 放 highs，Plotly 会按日期轴显示。"
+       ]
+      },
+      {
+       "h": "3. 两条曲线",
+       "p": [
+        "最高温与最低温各一个 Scatter，mode='lines'，放在同一个 Figure。"
+       ]
+      },
+      {
+       "h": "4. 区域填充",
+       "p": [
+        "第二条曲线设 <code>fill='tonexty'</code>，把两条线之间填色，昼夜温差一眼可见。"
+       ]
+      }
+     ],
+     "examples": [
+      {
+       "q": "解析日期并画最高温曲线。",
+       "code": "from datetime import datetime\nimport plotly.graph_objects as go\n\nfirst_date = datetime.strptime('2021-07-01', '%Y-%m-%d')\n# dates/highs 来自 CSV\nfig = go.Figure(go.Scatter(x=dates, y=highs, mode='lines'))\nfig.update_layout(title='Daily high temperatures, July 2021',\n                  xaxis_title='', yaxis_title='Temperature (F)')\nfig.show()",
+       "steps": [
+        [
+         "解析",
+         "strptime 按格式读日期。"
+        ],
+        [
+         "时间轴",
+         "dates 直接作为 x。"
+        ],
+        [
+         "布局",
+         "标题、轴标题。"
+        ],
+        [
+         "显示",
+         "得到随日期变化的曲线。"
+        ]
+       ],
+       "out": "锡特卡 7 月最高气温折线图",
+       "a": "日期不能当普通字符串画图，否则排序和间距都可能不对。"
+      },
+      {
+       "q": "在同一图中加入最低温并填色。",
+       "code": "fig = go.Figure()\nfig.add_trace(go.Scatter(x=dates, y=highs, name='High', mode='lines'))\nfig.add_trace(go.Scatter(x=dates, y=lows, name='Low', mode='lines', fill='tonexty'))\nfig.show()",
+       "steps": [
+        [
+         "两条 trace",
+         "分别表示高温和低温。"
+        ],
+        [
+         "tonexty",
+         "填到上一条 y 曲线为止。"
+        ],
+        [
+         "可读性",
+         "区间填充突出温差。"
+        ]
+       ],
+       "out": "两条曲线之间被填色",
+       "a": "fill 要设在第二条 trace 上，设反了区域就不对。"
+      }
+     ],
+     "items": [
+      {
+       "t": "single",
+       "stem": "把 '2021-07-01' 解析成日期用？",
+       "opts": [
+        "datetime.strptime",
+        "datetime.strftime",
+        "int()",
+        "csv.reader"
+       ],
+       "a": 0,
+       "ex": "strptime 是字符串→日期。"
+      },
+      {
+       "t": "single",
+       "stem": "格式符 %Y 表示？",
+       "opts": [
+        "四位年份",
+        "月份",
+        "日",
+        "小时"
+       ],
+       "a": 0,
+       "ex": "%Y 四位年，%y 两位年。"
+      },
+      {
+       "t": "single",
+       "stem": "两条曲线之间填色用？",
+       "opts": [
+        "fill='tonexty'",
+        "color='red'",
+        "mode='markers'",
+        "stack=True"
+       ],
+       "a": 0,
+       "ex": "tonexty 填到前一条曲线。"
+      },
+      {
+       "t": "fill",
+       "q": "日期转回字符串用 datetime.{}()。",
+       "a": [
+        "strftime"
+       ],
+       "ex": "strptime 解析，strftime 格式化。"
+      },
+      {
+       "t": "fill",
+       "q": "添加第二条曲线用 fig.{}(trace)。",
+       "a": [
+        "add_trace"
+       ],
+       "ex": "Figure 可添加多个轨迹。"
+      },
+      {
+       "t": "judge",
+       "stem": "日期字符串与格式符不匹配会报 ValueError。",
+       "a": true,
+       "ex": "必须严格对应。"
+      },
+      {
+       "t": "judge",
+       "stem": "最低温和最高温只能画在两个图里。",
+       "a": false,
+       "ex": "同一 Figure 可放多条 trace。"
+      },
+      {
+       "t": "fill",
+       "q": "折线图 Scatter 的 mode 设为 '{}'。",
+       "a": [
+        "lines"
+       ],
+       "ex": "lines 表示连线。"
+      }
+     ],
+     "pages": [
+      111
+     ]
+    },
+    {
+     "id": "ch16-16_3",
+     "idx": 3,
+     "no": "16.3",
+     "title": "错误处理与全球地震散点图",
+     "sub": "教材 16.3",
+     "points": [
+      {
+       "h": "1. 缺失数据",
+       "p": [
+        "把 int(row[5]) 放进 try，ValueError 时 print 日期并 continue，不中断整次读取。"
+       ]
+      },
+      {
+       "h": "2. GeoJSON",
+       "p": [
+        "地震数据是 GeoJSON：features 列表，每个 feature 有 properties（震级、标题）和 geometry（经纬度）。"
+       ]
+      },
+      {
+       "h": "3. 提取",
+       "p": [
+        "mags = [f['properties']['mag'] for f in features]；经度 geometry.coordinates[0]，纬度 [1]。"
+       ]
+      },
+      {
+       "h": "4. 世界散点图",
+       "p": [
+        "Plotly 的 scatter_geo 或 px.scatter_geo 把点画在地图上，点大小和颜色随震级变化。"
+       ]
+      }
+     ],
+     "examples": [
+      {
+       "q": "读取 CSV 时跳过坏数据。",
+       "code": "for row in reader:\n    date = datetime.strptime(row[2], '%Y-%m-%d')\n    try:\n        high = int(row[5])\n        low = int(row[6])\n    except ValueError:\n        print(f'Missing data for {date}')\n    else:\n        dates.append(date)\n        highs.append(high)\n        lows.append(low)",
+       "steps": [
+        [
+         "try",
+         "只包住可能失败的转换。"
+        ],
+        [
+         "except",
+         "报告哪一天缺数据。"
+        ],
+        [
+         "else",
+         "只有成功才加入列表，保证 dates/highs/lows 等长。"
+        ]
+       ],
+       "out": "Missing data for 2021-05-20 ... 其余数据正常",
+       "a": "如果失败也 append 0，会制造假的低温曲线；宁可跳过。"
+      },
+      {
+       "q": "从 GeoJSON 提取震级和坐标。",
+       "code": "import json\nfrom pathlib import Path\npath = Path('eq_data/eq_data_1_day_m1.geojson')\ndata = json.loads(path.read_text())\nfeatures = data['features']\nmags, lons, lats = [], [], []\nfor f in features:\n    mags.append(f['properties']['mag'])\n    lons.append(f['geometry']['coordinates'][0])\n    lats.append(f['geometry']['coordinates'][1])\nprint(mags[:5], lons[:5], lats[:5])",
+       "steps": [
+        [
+         "读 JSON",
+         "loads 成字典。"
+        ],
+        [
+         "features",
+         "每次地震是一个 feature。"
+        ],
+        [
+         "取字段",
+         "properties.mag、geometry.coordinates。"
+        ],
+        [
+         "坐标顺序",
+         "GeoJSON 是 [经度, 纬度]，不是反过来。"
+        ]
+       ],
+       "out": "三个等长列表：震级、经度、纬度",
+       "a": "经纬度顺序写反，点会落到地球另一边，这是地理数据最常见的坑。"
+      }
+     ],
+     "items": [
+      {
+       "t": "single",
+       "stem": "遇到空温度字符串最合理的处理是？",
+       "opts": [
+        "捕获 ValueError 并跳过该行",
+        "append(0)",
+        "终止程序",
+        "改成 100"
+       ],
+       "a": 0,
+       "ex": "跳过并提示，不造数据。"
+      },
+      {
+       "t": "single",
+       "stem": "GeoJSON 中 coordinates[0] 是？",
+       "opts": [
+        "经度",
+        "纬度",
+        "震级",
+        "深度"
+       ],
+       "a": 0,
+       "ex": "顺序是经度、纬度、深度。"
+      },
+      {
+       "t": "single",
+       "stem": "地震震级在 feature 的哪里？",
+       "opts": [
+        "properties.mag",
+        "geometry.mag",
+        "features.mag",
+        "title"
+       ],
+       "a": 0,
+       "ex": "properties 里。"
+      },
+      {
+       "t": "fill",
+       "q": "读取 GeoJSON 文本用 json.{}(path.read_text())。",
+       "a": [
+        "loads"
+       ],
+       "ex": "JSON 解析。"
+      },
+      {
+       "t": "fill",
+       "q": "纬度取 coordinates[{}]。",
+       "a": [
+        "1"
+       ],
+       "ex": "索引 1。"
+      },
+      {
+       "t": "judge",
+       "stem": "缺失数据时用 0 填充不会影响图表。",
+       "a": false,
+       "ex": "会制造假数据。"
+      },
+      {
+       "t": "judge",
+       "stem": "dates、highs、lows 三个列表必须等长。",
+       "a": true,
+       "ex": "否则曲线无法配对。"
+      },
+      {
+       "t": "fill",
+       "q": "错误处理中，成功读取才添加数据应放在 {} 块。",
+       "a": [
+        "else"
+       ],
+       "ex": "try 成功才执行。"
+      }
+     ],
+     "pages": [
+      256
+     ]
+    }
+   ]
+  }
+ ]
+};
+
+/* ================= 状态 ================= */
+const KEY = "tnv.pcc.ch16";
+let S = load();
+
+function load(){
+  try{
+    const o = JSON.parse(localStorage.getItem(KEY) || "{}");
+    return Object.assign({v:1, view:"lesson", lesson:null, ans:{}, wrong:{}, graded:{}, selfdone:{}}, o);
+  }catch(e){ return {v:1, view:"lesson", lesson:null, ans:{}, wrong:{}, graded:{}, selfdone:{}}; }
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+
+const $ = (s,el=document)=>el.querySelector(s);
+const $$ = (s,el=document)=>Array.from(el.querySelectorAll(s));
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+
+function toast(m){
+  const el=$("#toast"); el.textContent=m; el.classList.add("on");
+  clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove("on"),1800);
+}
+let saveT=null;
+function saveDebounced(){ clearTimeout(saveT); saveT=setTimeout(save,400); }
+
+function findLesson(id){
+  for(const u of COURSE.units) for(const l of u.lessons) if(l.id===id) return {u,l};
+  return null;
+}
+const allLessons = () => COURSE.units.flatMap(u=>u.lessons.map(l=>({u,l})));
+const itemKey = (lid,qi)=>lid+"|"+qi;
+
+function normalize(s){
+  return String(s||"").trim().toLowerCase()
+    .replace(/\s+/g,"")
+    .replace(/[，,。．、；;：:！!？?"'“”‘’（）()《》【】]/g,"")
+    .replace(/[０-９Ａ-Ｚａ-ｚ]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));
+}
+function fillOK(v,ans){ return normalize(v)===normalize(ans) || normalize(v)===normalize(String(ans).replace(/[-]/g,"-")); }
+
+/* ================= 侧栏 ================= */
+function renderSide(){
+  const side=$("#side");
+  side.innerHTML = COURSE.units.map(u=>{
+    const btns = u.lessons.map((l,i)=>{
+      const g=S.graded[l.id];
+      const dot = g ? ((g.right/(g.total||1))>=0.8?"g":"y") : "";
+      return `<button class="nav-btn ${S.lesson===l.id?"on":""}" data-lid="${l.id}">
+        <span class="idx">${esc(l.no||l.idx||i+1)}</span><span>${esc(l.title)}</span><span class="dot ${dot}"></span>
+      </button>`;
+    }).join("");
+    return `<div class="nav-group"><div class="side-lbl">${esc(u.name)}</div>${btns}</div>`;
+  }).join("");
+  $$(".nav-btn",side).forEach(b=>b.onclick=()=>{
+    S.lesson=b.dataset.lid; S.view="lesson"; save(); $("#side").classList.remove("open"); renderAll();
+  });
+}
+
+function renderProgress(){
+  const total = allLessons().length;
+  const done = allLessons().filter(x=>S.graded[x.l.id]).length;
+  $("#prog").textContent = `${done}/${total} 课时已练`;
+}
+
+/* ================= 题目渲染 ================= */
+function renderItem(l, it, qi){
+  const tag = it.t==="single"?"单选":it.t==="judge"?"判断":it.t==="fill"?"填空":"编程";
+  let body="";
+  if(it.t==="single"){
+    const two = it.opts.length===4 && it.opts.every(o=>String(o).length<=18);
+    body = `<div class="opts ${two?"two":""}">` + it.opts.map((o,i)=>
+      `<button class="opt" data-qi="${qi}" data-oi="${i}"><span class="k">${"ABCD"[i]}</span><span>${esc(o)}</span></button>`
+    ).join("") + `</div>`;
+  }else if(it.t==="judge"){
+    body = `<div class="opts">
+      <button class="opt" data-qi="${qi}" data-oi="1"><span class="k">√</span><span>正确</span></button>
+      <button class="opt" data-qi="${qi}" data-oi="0"><span class="k">×</span><span>错误</span></button>
+    </div>`;
+  }else if(it.t==="fill"){
+    const parts = it.q.split(/(\{\})/g);
+    let bi=0;
+    body = `<span class="stem">` + parts.map(p=>{
+      if(p==="{}"){
+        const a = String(it.a[bi]||"").split("|")[0];
+        const w = Math.max(3.4, Math.min(16, a.length*1.0+1));
+        const html = `<input class="blank" data-qi="${qi}" data-bi="${bi}" data-base="${w.toFixed(1)}" style="width:${w.toFixed(1)}em" spellcheck="false" autocomplete="off">`;
+        bi++; return html;
+      }
+      return esc(p).replace(/\n/g,"<br>");
+    }).join("") + `</span>`;
+  }else{
+    body = `<div class="task">
+      <div class="ask">${esc(it.q)}</div>
+      <div style="margin-top:6px"><button class="mini" data-ref="${qi}">看参考写法</button></div>
+      <div class="ref" id="ref-${qi}"><pre>${esc(it.ref)}</pre><p style="font-size:12.5px;color:var(--ink3)">${esc(it.note||"")}</p></div>
+      <div class="selfcheck" data-qi="${qi}">
+        <button data-self="1" class="${S.selfdone[itemKey(l.id,qi)]===1?"on":""}">我写出来了</button>
+        <button data-self="0" class="${S.selfdone[itemKey(l.id,qi)]===0?"on":""}">还没写出来</button>
+      </div>
+    </div>`;
+  }
+  return `<div class="q" data-qi="${qi}" data-lid="${l.id}">
+    <span class="no">${qi+1}</span>
+    <span class="tag">${tag}</span>${(it.t==="fill"||it.t==="code")?"":`<span class="stem">${esc(it.stem).replace(/\n/g,"<br>")}</span>`}
+    ${body}
+    ${it.ex?`<div class="expl" data-ex="${qi}"><b>解析：</b>${esc(it.ex)}</div>`:""}
+  </div>`;
+}
+
+/* ================= 课时页 ================= */
+function renderLesson(){
+  const main=$("#main");
+  let lid=S.lesson;
+  if(!lid || !findLesson(lid)) lid = allLessons()[0].l.id;
+  S.lesson=lid;
+  const {u,l}=findLesson(lid);
+  const total = l.items.filter(x=>x.t!=="code").length;
+
+  const pointsHTML = (l.points||[]).map(p=>{
+    let inner = "";
+    if(p.p) inner += p.p.map(t=>`<p class="note">${t}</p>`).join("");
+    if(p.list) inner += `<ul>` + p.list.map(t=>`<li>${t}</li>`).join("") + `</ul>`;
+    if(p.code) inner += `<pre>${esc(p.code)}</pre>`;
+    return `<h3>${esc(p.h)}</h3>${inner}`;
+  }).join("");
+
+  const exHTML = (l.examples||[]).map((e,i)=>`
+    <div class="ex">
+      <div class="ex-h">例题 ${i+1}</div>
+      <div class="ex-q">${esc(e.q)}</div>
+      ${e.code?`<div class="step-lbl">代码</div><pre>${esc(e.code)}</pre>`:""}
+      ${(e.steps&&e.steps.length)?`<div class="step-lbl">逐步讲解</div><ol class="steps">`+e.steps.map(s=>`<li><b>${esc(s[0])}</b>：${esc(s[1])}</li>`).join("")+`</ol>`:""}
+      ${e.out?`<div class="step-lbl">运行输出</div><pre class="outpre">${esc(e.out)}</pre>`:""}
+      <div class="ex-a"><b>解 / 易错：</b>${e.a}</div>
+    </div>`).join("");
+
+  main.innerHTML = `
+  <div class="paper">
+    <div class="kicker">${esc(u.name)}</div>
+    <h1>${l.no?`<span style="color:var(--ink3);font-weight:600">${esc(l.no)}</span> `:""}${esc(l.title)}</h1>
+    <p class="sub">${esc(l.sub||"")}</p>
+
+    <h2>知识点</h2>
+    ${pointsHTML}
+
+    ${exHTML?`<h2>例题</h2>${exHTML}`:""}
+
+    ${l.pages&&l.pages.length?`<h2>教材原页</h2><div class="pages">`+l.pages.map(p=>`<a class="pg" href="pages/${String(p).padStart(3,'0')}.jpg" target="_blank" rel="noopener"><img src="pages/${String(p).padStart(3,'0')}.jpg" alt="教材原页 ${p}" loading="lazy"></a>`).join("")+`<p class="pg-note">自己拍的教材原页，可点开放大核对；正文以本站整理为准。</p></div>`:""}
+
+    <h2>小练习</h2>
+    <div class="bar">
+      <button class="btn primary" id="btnGrade">批改</button>
+      <button class="btn" id="btnShow">显示答案</button>
+      <button class="btn" id="btnClear">清空本课</button>
+      <div class="spacer"></div>
+      <span class="prog" id="cnt"></span>
+      <button class="btn ghost" id="btnPrint">打印</button>
+    </div>
+    <div class="score" id="score"></div>
+    <div class="qlist" id="qlist">${l.items.map((it,i)=>renderItem(l,it,i)).join("")}</div>
+  </div>
+  <div class="mbar">
+    <button class="btn" id="mShow">显示答案</button>
+    <button class="btn primary" id="mGrade">批改</button>
+  </div>`;
+
+  $("#cnt").textContent = `共 ${l.items.length} 题（自动批改 ${total} 题）`;
+  hydrate(l);
+  bind(l);
+}
+
+/* 还原作答、绑定交互 */
+function hydrate(l){
+  // 单选 / 判断
+  $$(".opt").forEach(btn=>{
+    const qi=+btn.dataset.qi, oi=+btn.dataset.oi;
+    const k = itemKey(l.id,qi);
+    const saved = S.ans[k];
+    if(saved!==undefined && String(saved)===String(oi)) btn.classList.add("sel");
+    btn.onclick=()=>{
+      $$(`.opt[data-qi="${qi}"]`).forEach(b=>b.classList.remove("sel","ok","bad"));
+      btn.classList.add("sel");
+      S.ans[k]=oi; saveDebounced();
+      const ex=$(`.expl[data-ex="${qi}"]`); if(ex) ex.classList.remove("show");
+    };
+  });
+  // 填空
+  $$(".blank").forEach(inp=>{
+    const qi=+inp.dataset.qi, bi=+inp.dataset.bi;
+    const k = itemKey(l.id,qi)+"|"+bi;
+    if(S.ans[k]!==undefined) inp.value=S.ans[k];
+    inp.addEventListener("input", ()=>{
+      S.ans[k]=inp.value; inp.classList.remove("ok","bad");
+      const ex=$(`.expl[data-ex="${qi}"]`); if(ex) ex.classList.remove("show");
+      saveDebounced();
+    });
+    inp.addEventListener("keydown",e=>{
+      if(e.key==="Enter"){ e.preventDefault(); const all=$$(".blank"); const i=all.indexOf(inp); if(i>=0&&i<all.length-1) all[i+1].focus(); }
+    });
+  });
+  // 编程题：参考写法 & 自评
+  $$("[data-ref]").forEach(b=>b.onclick=()=>{
+    $(`#ref-${b.dataset.ref}`).classList.toggle("show");
+  });
+  $$("[data-self]").forEach(b=>b.onclick=()=>{
+    const qi=+b.closest(".selfcheck").dataset.qi;
+    const k=itemKey(l.id,qi);
+    S.selfdone[k]=+b.dataset.self;
+    save();
+    $$(`.selfcheck[data-qi="${qi}"] button`).forEach(x=>x.classList.toggle("on", x.dataset.self===b.dataset.self));
+  });
+  // 恢复上次批改结果
+  const g=S.graded[l.id];
+  if(g && g.right!==undefined){
+    paintScore(g.right,g.total,l);
+  }
+}
+
+function paintScore(right,total,l){
+  const pct = total?Math.round(right/total*100):0;
+  const box=$("#score");
+  box.className = "score show " + (pct>=85?"good":pct>=60?"mid":"bad");
+  box.innerHTML = `<span class="big">${pct} 分</span>
+    <span class="s2">自动批改：对 ${right} / ${total} 题</span>`;
+}
+
+/* ================= 批改 ================= */
+function grade(l){
+  const auto = l.items.filter(x=>x.t!=="code");
+  if(!auto.length){ toast("这一课没有可自动批改的题"); return; }
+  let filled=0, right=0, total=0, wrongList=[], rightList=[];
+
+  l.items.forEach((it,qi)=>{
+    const el=$(`.q[data-qi="${qi}"]`);
+    if(!el) return;
+    if(it.t==="single"||it.t==="judge"){
+      total++;
+      const k=itemKey(l.id,qi);
+      const val=S.ans[k];
+      const ans = it.t==="single" ? it.a : (it.a?1:0);
+      $$(".opt",el).forEach(b=>{
+        b.classList.remove("ok","bad");
+        if(+b.dataset.oi===+val) b.classList.add("sel");
+      });
+      if(val!==undefined) filled++;
+      const ok = (val!==undefined && +val===+ans);
+      if(ok) right++;
+      $$(".opt",el).forEach(b=>{
+        if(+b.dataset.oi===+ans) b.classList.add("ok");
+        else if(+b.dataset.oi===+val && !ok) b.classList.add("bad");
+      });
+      if(!ok && val!==undefined) wrongList.push(qi);
+      if(ok) rightList.push(qi);
+    }else if(it.t==="fill"){
+      let itemOK=true, any=false;
+      $$(".blank",el).forEach(inp=>{
+        total++;
+        const bi=+inp.dataset.bi;
+        const ans=String(it.a[bi]).split("|");
+        const ok = ans.some(a=>fillOK(inp.value,a));
+        inp.classList.toggle("ok",ok);
+        inp.classList.toggle("bad",!ok);
+        if(inp.value.trim()){ filled++; any=true; }
+        if(ok) right++; else itemOK=false;
+      });
+      if(!itemOK && any) wrongList.push(qi);
+      if(itemOK && any) rightList.push(qi);
+    }
+  });
+
+  S.graded[l.id]={right,total,at:Date.now()};
+  // 错题本
+  wrongList.forEach(qi=>{
+    const k=itemKey(l.id,qi);
+    const prev=S.wrong[k];
+    S.wrong[k]={lid:l.id,qi,count:(prev?prev.count:0)+1,last:Date.now(),
+      my: (l.items[qi].t==="fill" ? $$(`.blank[data-qi="${qi}"]`).map(x=>x.value.trim()).filter(Boolean).join(" / ") : "")};
+  });
+  // 做对的题目自动从错题本移出
+  rightList.forEach(qi=>{
+    const k=itemKey(l.id,qi);
+    if(S.wrong[k]) delete S.wrong[k];
+  });
+  save();
+  paintScore(right,total,l);
+  updateCounts();
+  renderSide();
+  if(right===total) toast("全对，这课可以过了");
+  else if(filled===0) toast("还没作答：先做题再点批改");
+  else toast(`批改完成：错了 ${total-right} 题，点解析看原因`);
+}
+
+/* ================= 显示答案 / 清空 ================= */
+function showAnswers(l){
+  l.items.forEach((it,qi)=>{
+    const el=$(`.q[data-qi="${qi}"]`);
+    if(!el) return;
+    if(it.t==="single"||it.t==="judge"){
+      const ans = it.t==="single"?it.a:(it.a?1:0);
+      $$(".opt",el).forEach(b=>{
+        b.classList.remove("bad");
+        if(+b.dataset.oi===+ans) b.classList.add("ok");
+      });
+    }else if(it.t==="fill"){
+      $$(".blank",el).forEach(inp=>{
+        inp.classList.remove("bad");
+        const bi=+inp.dataset.bi;
+        inp.placeholder=String(it.a[bi]).split("|")[0];
+      });
+    }
+    const ex=$(`.expl[data-ex="${qi}"]`); if(ex) ex.classList.add("show");
+  });
+  toast("答案和解析已展开");
+}
+
+function clearLesson(l){
+  const pre=l.id+"|";
+  Object.keys(S.ans).forEach(k=>{ if(k.startsWith(pre)) delete S.ans[k]; });
+  Object.keys(S.selfdone).forEach(k=>{ if(k.startsWith(pre)) delete S.selfdone[k]; });
+  delete S.graded[l.id];
+  save(); renderAll(); toast("本课作答已清空");
+}
+
+/* ================= 错题本 ================= */
+function updateCounts(){
+  $("#wcount").textContent = Object.keys(S.wrong).length;
+}
+
+function renderWrong(){
+  const main=$("#main");
+  const rows=Object.entries(S.wrong).sort((a,b)=>(b[1].last||0)-(a[1].last||0));
+  if(!rows.length){
+    main.innerHTML=`<div class="paper"><h1>错题本</h1><p class="sub">做错的题会自动进来，保存在本机</p>
+      <div class="empty">还没有错题。<br>做完一课的练习点“批改”，错的会收进来。</div></div>`;
+    return;
+  }
+  const html=rows.map(([k,w])=>{
+    const f=findLesson(w.lid); if(!f) return "";
+    const it=f.l.items[w.qi]; if(!it) return "";
+    const stem = it.t==="fill" ? it.q.replace(/\{\}/g,"＿＿") : it.stem;
+    let answer="";
+    if(it.t==="single") answer=it.opts[it.a];
+    else if(it.t==="judge") answer=it.a?"正确":"错误";
+    else if(it.t==="fill") answer=it.a.map(a=>String(a).split("|")[0]).join(" / ");
+    else answer="看参考写法";
+    const d=new Date(w.last||Date.now());
+    return `<div class="wb">
+      <div class="meta"><span>${esc(f.u.name)} · ${esc(f.l.title)}</span><span>第 ${w.qi+1} 题</span>
+        <span class="n">错过 ${w.count} 次</span><span>${d.getMonth()+1}/${d.getDate()}</span></div>
+      <div>${esc(stem)}</div>
+      ${w.my?`<p style="font-size:13px;color:var(--bad);margin:4px 0 0">你答的：${esc(w.my)}</p>`:""}
+      <p style="font-size:13px;color:var(--ok);margin:2px 0 0">正确答案：${esc(answer)}</p>
+      <div class="acts">
+        <button class="mini" data-go="${w.lid}|${w.qi}">去做这题</button>
+        <button class="mini" data-rm="${k}">已掌握</button>
+      </div>
+    </div>`;
+  }).join("");
+  main.innerHTML=`<div class="paper"><h1>错题本</h1><p class="sub">共 ${rows.length} 题 · 再做对会自动移出</p>
+    <div class="bar"><button class="btn primary" id="wbFirst">从第一道开始</button><button class="btn" id="wbClear">全部清空</button></div>
+    <div style="margin-top:8px">${html}</div></div>`;
+  $$("[data-go]").forEach(b=>b.onclick=()=>{
+    const [lid,qi]=b.dataset.go.split("|");
+    S.lesson=lid; S.view="lesson"; save(); renderAll();
+    setTimeout(()=>{ const el=$(`.q[data-qi="${qi}"]`); if(el){ el.scrollIntoView({block:"center"}); } },60);
+  });
+  $$("[data-rm]").forEach(b=>b.onclick=()=>{ delete S.wrong[b.dataset.rm]; save(); updateCounts(); renderWrong(); toast("已移出"); });
+  $("#wbClear").onclick=()=>{ if(confirm("清空全部错题？")){ S.wrong={}; save(); updateCounts(); renderWrong(); } };
+  $("#wbFirst").onclick=()=>{
+    const first=Object.values(S.wrong)[0]; if(!first) return;
+    S.lesson=first.lid; S.view="lesson"; save(); renderAll();
+    setTimeout(()=>{ const el=$(`.q[data-qi="${first.qi}"]`); if(el) el.scrollIntoView({block:"center"}); },60);
+  };
+}
+
+/* ================= 导出 ================= */
+function exportData(){
+  const blob=new Blob([JSON.stringify(S,null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  const d=new Date();
+  a.href=URL.createObjectURL(blob);
+  a.download=`Python学习记录_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}.json`;
+  a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+  toast("已导出学习记录");
+}
+
+/* ================= 事件 ================= */
+function bind(l){
+  $("#btnGrade").onclick=()=>grade(l);
+  $("#btnShow").onclick=()=>showAnswers(l);
+  $("#btnClear").onclick=()=>{ if(confirm("清空本课的作答和批改记录？")) clearLesson(l); };
+  $("#btnPrint").onclick=()=>window.print();
+  const mG=$("#mGrade"), mS=$("#mShow");
+  if(mG) mG.onclick=()=>{ grade(l); window.scrollTo({top:0,behavior:"smooth"}); };
+  if(mS) mS.onclick=()=>showAnswers(l);
+}
+
+function renderAll(){
+  renderSide(); updateCounts(); renderProgress();
+  if(S.view==="wrong") renderWrong(); else renderLesson();
+  $("#btnMenu").style.display = window.innerWidth<=900 ? "inline-flex":"none";
+}
+
+$("#btnWrong").onclick=()=>{ S.view="wrong"; save(); renderAll(); };
+$("#btnExport").onclick=exportData;
+$("#btnMenu").onclick=()=>$("#side").classList.toggle("open");
+window.addEventListener("resize",()=>{ $("#btnMenu").style.display = window.innerWidth<=900?"inline-flex":"none"; });
+window.addEventListener("beforeunload", save);
+
+(function init(){
+  S.view="lesson";
+  if(!S.lesson || !findLesson(S.lesson)) S.lesson = allLessons()[0].l.id;
+  renderAll();
+})();
+</script>
+</body>
+</html>
